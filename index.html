@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>네이버 광고 분석 툴</title>
+<style>
+/* 전체 스타일 */
+body { font-family: Arial; margin:0; background:#f5f6f7; }
+.container { max-width:1000px; margin:40px auto; background:#fff; padding:20px; border-radius:10px; }
+h1 { font-size:24px; }
+input { width:80%; padding:10px; }
+button { padding:10px 15px; cursor:pointer; }
+.tabs { display:flex; margin-top:20px; }
+.tab { padding:10px; border:1px solid #ddd; cursor:pointer; }
+.tab.active { background:#000; color:#fff; }
+.result { margin-top:20px; }
+.card { border:1px solid #ddd; padding:10px; margin-bottom:10px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>네이버 광고 분석 툴</h1>
+
+<!-- URL 입력 -->
+<input id="urlInput" placeholder="분석할 URL 입력">
+<button onclick="analyze()">분석 시작</button>
+
+<!-- 탭 -->
+<div class="tabs">
+<div class="tab active" onclick="showTab('naver')">네이버</div>
+<div class="tab" onclick="showTab('google')">구글 (준비중)</div>
+<div class="tab" onclick="showTab('coupang')">쿠팡 (준비중)</div>
+<div class="tab" onclick="showTab('11st')">11번가 (준비중)</div>
+<div class="tab" onclick="showTab('mobon')">모비온 (준비중)</div>
+</div>
+
+<!-- 결과 -->
+<div id="naver" class="result"></div>
+</div>
+
+<script>
+// 탭 전환 함수
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.result').forEach(r=>r.style.display='none');
+  document.getElementById(name).style.display='block';
+}
+
+// 분석 실행
+async function analyze(){
+  const url = document.getElementById('urlInput').value;
+  if(!url){ alert('URL 입력'); return; }
+
+  const resDiv = document.getElementById('naver');
+  resDiv.innerHTML = '분석중...';
+
+  try{
+    const res = await fetch('/api/analyze', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+
+    const data = await res.json();
+
+    // 결과 출력
+    resDiv.innerHTML = `
+      <div class="card"><b>대표 키워드</b><br>${data.main.join(', ')}</div>
+      <div class="card"><b>효율 키워드</b><br>${data.eff.join(', ')}</div>
+      <div class="card"><b>전체 키워드</b><br>${data.all.join(', ')}</div>
+      <div class="card"><b>광고 노출</b><br>${data.ads}</div>
+    `;
+
+    // 저장
+    saveData(data, url);
+
+  }catch(e){
+    resDiv.innerHTML = '에러 발생';
+  }
+}
+
+// 로컬 저장
+function saveData(data, url){
+  let list = JSON.parse(localStorage.getItem('history') || '[]');
+  list.push({url, data, date:new Date().toISOString()});
+  localStorage.setItem('history', JSON.stringify(list));
+}
+</script>
+
+</body>
+</html>
